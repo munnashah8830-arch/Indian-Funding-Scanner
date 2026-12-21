@@ -1,124 +1,132 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>India Funding Scanner</title>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>India Funding Scanner — Funding Rates</title>
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}
-body{margin:0;background:#08111f;color:#e8f0ff;font-family:Arial,sans-serif;padding:20px}
-main{max-width:1100px;margin:auto}h1{text-align:center;color:#38bdf8;margin-bottom:6px}
-.sub{text-align:center;color:#aab8cc;margin-top:0}.panel{background:#142238;padding:16px;border-radius:14px;margin:14px 0}
-.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
-button,select{background:#0b1729;color:#e8f0ff;border:1px solid #36506f;padding:10px 13px;border-radius:8px}
-button{cursor:pointer;background:#075985;border:0}button:disabled{opacity:.6}
-.status{color:#fbbf24;margin:10px 0}.muted{color:#9fb0c8;font-size:13px}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.stat{background:#0b1729;padding:12px;border-radius:10px}.stat b{display:block;font-size:20px;margin-top:6px}
-.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:620px}
-th,td{padding:12px 9px;border-bottom:1px solid #304158;text-align:left;font-size:14px}
-th{color:#38bdf8}.positive{color:#fb7185}.negative{color:#4ade80}
-.badge{padding:4px 7px;border-radius:6px;background:#243b56;font-size:12px}
-footer{color:#8fa2bb;font-size:12px;line-height:1.5;margin:16px 2px}
-</style>
-</head>
-<body><main>
-<h1>🇮🇳 India Funding Scanner</h1>
-<p class="sub">Live perpetual futures funding-rate dashboard</p>
-<section class="panel">
- <div class="toolbar">
-  <div><strong>Market data</strong><div class="muted">Public endpoints · no API key required</div></div>
-  <div><label class="muted" for="interval">Refresh </label>
-   <select id="interval"><option value="15">15 sec</option><option value="30" selected>30 sec</option><option value="60">60 sec</option></select>
-   <button id="refresh">Refresh now</button>
-  </div>
- </div>
- <div id="status" class="status" role="status">Loading live rates…</div>
- <div class="stats" style="margin-top:10px">
-  <div class="stat"><span class="muted">Delta Exchange</span><b id="deltaState">Connecting…</b></div>
-  <div class="stat"><span class="muted">CoinDCX</span><b id="coinState">Endpoint unavailable</b></div>
-  <div class="stat"><span class="muted">Mudrex</span><b id="mudrexState">Market rate not public</b></div>
- </div>
- <div class="stats">
-  <div class="stat"><span class="muted">Markets loaded</span><b id="count">—</b></div>
-  <div class="stat"><span class="muted">Highest funding</span><b id="high">—</b></div>
-  <div class="stat"><span class="muted">Lowest funding</span><b id="low">—</b></div>
- </div>
+:root{color-scheme:dark;--bg:#090d16;--panel:#111827;--panel2:#151e2e;--line:#273244;--muted:#94a3b8;--text:#e5edf8;--blue:#60a5fa;--green:#34d399;--red:#fb7185}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px Inter,system-ui,Arial,sans-serif}
+header{border-bottom:1px solid var(--line);background:#0d1421}.head{max-width:1250px;margin:auto;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:15px}
+.brand{font-size:19px;font-weight:750;letter-spacing:.2px}.brand span{color:var(--blue)}.tag{font-size:11px;color:#a5b4fc;border:1px solid #39466b;border-radius:20px;padding:5px 9px}
+main{max-width:1250px;margin:26px auto;padding:0 22px}.crumb{color:var(--muted);font-size:12px;margin-bottom:17px}
+h1{font-size:27px;margin:0 0 7px;letter-spacing:-.5px}.intro{color:var(--muted);line-height:1.55;margin:0 0 22px;max-width:760px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.stat,.workspace{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.stat{padding:15px}.stat label{color:var(--muted);font-size:12px}.stat strong{display:block;font-size:21px;margin-top:7px}
+.workspace{overflow:hidden}.toolbar{padding:15px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.filters{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+input,select,button{background:#0b1220;color:var(--text);border:1px solid #344155;border-radius:8px;padding:10px 12px;font:inherit}
+input{min-width:210px}button{cursor:pointer}button.primary{background:#2563eb;border-color:#2563eb;font-weight:650}
+button.chip{padding:8px 11px;font-size:12px}.chip.active{border-color:#60a5fa;background:#172b49;color:#bfdbfe}
+.meta{color:var(--muted);font-size:12px}.state{padding:11px 15px;color:#fbbf24;border-bottom:1px solid var(--line);font-size:12px}
+.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:900px}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.55px;color:#9aa9bd;background:#0e1624;text-align:right;padding:13px 15px;white-space:nowrap}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+td{text-align:right;padding:13px 15px;border-top:1px solid #202b3c;white-space:nowrap;font-variant-numeric:tabular-nums}
+tbody tr:hover{background:#151f30}.coin{font-weight:700}.exchange{color:#c5d2e3}.symbol{color:#8fa2bb;font-size:11px;margin-left:5px}
+.rate{font-weight:700}.positive{color:var(--red)}.negative{color:var(--green)}
+.interval{color:#c2cede}.empty{text-align:center!important;padding:35px;color:var(--muted)}
+.foot{color:#8392a8;font-size:12px;line-height:1.6;margin:15px 2px 35px}
+@media(max-width:760px){main{padding:0 12px;margin-top:18px}.head{padding:15px 14px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}h1{font-size:23px}.toolbar{align-items:stretch}.filters{width:100%}input{flex:1;min-width:150px}.meta{width:100%}}
+</style></head>
+<body>
+<header><div class="head"><div class="brand">🇮🇳 <span>INDIA</span> FUNDING SCANNER</div><div class="tag">LIVE MARKET DATA</div></div></header>
+<main>
+<div class="crumb">Markets&nbsp; / &nbsp;Funding rates</div>
+<h1>Crypto funding rates</h1>
+<p class="intro">Compare funding rates coin by coin across exchanges. Each row groups the same market together so you can quickly compare available rates and spot differences.</p>
+<section class="stats">
+ <div class="stat"><label>Markets displayed</label><strong id="count">—</strong></div>
+ <div class="stat"><label>Highest funding rate</label><strong class="positive" id="high">—</strong></div>
+ <div class="stat"><label>Lowest funding rate</label><strong class="negative" id="low">—</strong></div>
+ <div class="stat"><label>Last update</label><strong id="last" style="font-size:15px">Waiting…</strong></div>
 </section>
-<section class="panel">
- <div class="toolbar"><strong>Funding rates</strong><span class="muted" id="updated">Not updated yet</span></div>
+<section class="workspace">
+ <div class="toolbar">
+  <div class="filters">
+   <input id="search" type="search" placeholder="Search coin or pair (e.g. BTC)">
+   <select id="exchange"><option value="all">All exchanges</option><option>Binance</option><option>Bybit</option><option>Delta</option></select>
+   <select id="sort"><option value="desc">Highest spread first</option><option value="asc">Lowest spread first</option><option value="az">Coin A–Z</option></select>
+  </div>
+  <div class="filters"><span class="meta">Auto refresh</span><select id="interval"><option value="15">15 sec</option><option value="30" selected>30 sec</option><option value="60">60 sec</option></select><button class="primary" id="refresh">↻ Refresh</button></div>
+ </div>
+ <div class="state" id="status">Connecting to exchange market data…</div>
  <div class="tablewrap"><table>
- <thead><tr><th>Exchange</th><th>Symbol</th><th>Funding rate</th><th>Next funding (UTC)</th></tr></thead>
- <tbody id="rows"><tr><td colspan="4">Fetching data…</td></tr></tbody>
+ <thead><tr><th>Coin / market</th><th>Binance</th><th>Bybit</th><th>Delta</th><th>CoinDCX</th><th>Mudrex</th><th>Best spread</th></tr></thead>
+ <tbody id="rows"><tr><td colspan="5" class="empty">Loading funding rates…</td></tr></tbody>
  </table></div>
 </section>
-<footer>
-Rates are informational, not trading advice. Funding intervals can differ by symbol/exchange. Positive rates generally mean longs pay shorts; negative rates generally mean shorts pay longs. Delta uses its official public funding-rate WebSocket feed. CoinDCX's public futures docs expose active instruments and funding frequency, but do not document a current funding-rate value. Mudrex documents public price/mark-price market data and authenticated funding-fee records, not a public market-wide live funding-rate feed. Never put API secrets in this browser page.
-</footer>
+<p class="foot">Funding rates are variable and can change before settlement. Positive rates generally mean long positions pay short positions; negative rates generally mean short positions pay long positions. Rates shown are exchange-reported values and are not a guaranteed return. CoinDCX and Mudrex are not listed until a verified public market-wide funding-rate feed is available. Never enter API secrets on this public webpage.</p>
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let timer=null, busy=false, deltaSocket=null, deltaRows=new Map(), baseRows=[];
-const fmtRate=n=>(n*100).toFixed(5)+'%';
-function row(exchange,symbol,rate,next){
- const cls=rate>0?'positive':rate<0?'negative':'';
- return `<tr><td>${exchange}</td><td>${symbol}</td><td class="${cls}">${fmtRate(rate)}</td><td>${next?new Date(Number(next)).toLocaleString():'—'}</td></tr>`;
+let timer=null,busy=false,deltaSocket=null,deltaRows=new Map(),baseRows=[];
+const fmt=n=>(n*100).toFixed(5)+'%';
+function intervalText(x){return x.interval||'—'}
+function render(){
+ const all=[...baseRows,...deltaRows.values()];
+ const q=$('search').value.trim().toUpperCase(), ex=$('exchange').value, sort=$('sort').value;
+ const groups=new Map();
+ for(const x of all){
+  const coin=x.symbol.replace(/USDT$/,'');
+  if(!groups.has(coin))groups.set(coin,{coin,rates:{}});
+  groups.get(coin).rates[x.exchange]=x;
+ }
+ let data=[...groups.values()].filter(g=>!q||g.coin.includes(q));
+ if(ex!=='all')data=data.filter(g=>g.rates[ex]);
+ const spread=g=>{
+  const vals=Object.values(g.rates).map(x=>x.rate);
+  return vals.length>1?Math.max(...vals)-Math.min(...vals):null;
+ };
+ data.sort(sort==='az'?(a,b)=>a.coin.localeCompare(b.coin):
+  sort==='asc'?(a,b)=>(spread(a)??Infinity)-(spread(b)??Infinity):
+  (a,b)=>(spread(b)??-Infinity)-(spread(a)??-Infinity));
+ $('count').textContent=data.length;
+ const vals=all.map(x=>x.rate);
+ $('high').textContent=vals.length?fmt(Math.max(...vals)):'—';
+ $('low').textContent=vals.length?fmt(Math.min(...vals)):'—';
+ const cell=(g,name)=>{
+  const x=g.rates[name];
+  if(!x)return '<span class="meta">—</span>';
+  return `<span class="rate ${x.rate>0?'positive':x.rate<0?'negative':''}">${fmt(x.rate)}</span>`;
+ };
+ $('rows').innerHTML=data.length?data.map(g=>{
+  const sp=spread(g);
+  return `<tr><td><span class="coin">${g.coin}</span><span class="symbol">${g.coin}USDT</span></td>
+   <td>${cell(g,'Binance')}</td><td>${cell(g,'Bybit')}</td><td>${cell(g,'Delta')}</td>
+   <td><span class="meta">Not connected</span></td><td><span class="meta">Not connected</span></td>
+   <td class="rate">${sp===null?'—':(sp*100).toFixed(5)+'%'}</td></tr>`;
+ }).join(''):'<tr><td colspan="7" class="empty">No matching markets found.</td></tr>';
 }
 async function getBinance(){
- const r=await fetch('https://fapi.binance.com/fapi/v1/premiumIndex');
- if(!r.ok) throw new Error('Binance HTTP '+r.status);
- const a=await r.json();
- return a.filter(x=>x.symbol.endsWith('USDT')).map(x=>({exchange:'Binance',symbol:x.symbol,rate:Number(x.lastFundingRate),next:x.nextFundingTime}));
+ const r=await fetch('https://fapi.binance.com/fapi/v1/premiumIndex');if(!r.ok)throw Error('HTTP '+r.status);
+ const a=await r.json();return a.filter(x=>x.symbol.endsWith('USDT')).map(x=>({exchange:'Binance',symbol:x.symbol,rate:Number(x.lastFundingRate),next:x.nextFundingTime,interval:'Exchange-defined'}));
 }
 async function getBybit(){
- const r=await fetch('https://api.bybit.com/v5/market/tickers?category=linear');
- if(!r.ok) throw new Error('Bybit HTTP '+r.status);
- const j=await r.json();
- if(j.retCode!==0) throw new Error(j.retMsg||'Bybit API error');
- return (j.result?.list||[]).filter(x=>x.symbol.endsWith('USDT')&&x.fundingRate!==undefined)
-  .map(x=>({exchange:'Bybit',symbol:x.symbol,rate:Number(x.fundingRate),next:x.nextFundingTime}));
+ const r=await fetch('https://api.bybit.com/v5/market/tickers?category=linear');if(!r.ok)throw Error('HTTP '+r.status);
+ const j=await r.json();if(j.retCode!==0)throw Error(j.retMsg||'API error');
+ return(j.result?.list||[]).filter(x=>x.symbol.endsWith('USDT')&&x.fundingRate!==undefined).map(x=>({exchange:'Bybit',symbol:x.symbol,rate:Number(x.fundingRate),next:x.nextFundingTime,interval:'Exchange-defined'}));
 }
 function connectDelta(){
  try{
-  if(deltaSocket && (deltaSocket.readyState===WebSocket.OPEN || deltaSocket.readyState===WebSocket.CONNECTING)) return;
+  if(deltaSocket&&(deltaSocket.readyState===1||deltaSocket.readyState===0))return;
   deltaSocket=new WebSocket('wss://public-socket.india.delta.exchange');
-  deltaSocket.onopen=()=>{
-   $('deltaState').textContent='Connected';$('deltaState').style.color='#4ade80';
-   deltaSocket.send(JSON.stringify({type:'subscribe',payload:{channels:[{name:'funding_rate',symbols:['all']}]}}));
-  };
-  deltaSocket.onmessage=(event)=>{
-   let msg;try{msg=JSON.parse(event.data)}catch{return}
-   const items=Array.isArray(msg)?msg:[msg];
-   for(const x of items){
-    if(x.type==='funding_rate' && x.sy && Number.isFinite(Number(x.fr))){
-     deltaRows.set(x.sy,{exchange:'Delta',symbol:x.sy,rate:Number(x.fr),next:x.nfr?Number(x.nfr)/1000:null});
-    }
-   }
-   render(baseRows);
-  };
-  deltaSocket.onerror=()=>{$('deltaState').textContent='Connection error';$('deltaState').style.color='#fbbf24'};
-  deltaSocket.onclose=()=>{$('deltaState').textContent='Disconnected';$('deltaState').style.color='#fbbf24'};
- }catch(e){$('deltaState').textContent='Unavailable'}
-}
-function render(baseData=[]){
- const data=[...baseData,...deltaRows.values()];data.sort((a,b)=>b.rate-a.rate);
- $('rows').innerHTML=data.length?data.map(x=>row(x.exchange,x.symbol,x.rate,x.next)).join():'<tr><td colspan="4">No data received. Check connection or try again.</td></tr>';
- $('count').textContent=data.length;
- $('high').textContent=data.length?fmtRate(data[0].rate):'—';
- $('low').textContent=data.length?fmtRate(data[data.length-1].rate):'—';
- $('updated').textContent='Updated: '+new Date().toLocaleTimeString();
+  deltaSocket.onopen=()=>{deltaSocket.send(JSON.stringify({type:'subscribe',payload:{channels:[{name:'funding_rate',symbols:['all']}]}}));$('status').textContent='Connected to Delta feed; loading Binance and Bybit…'};
+  deltaSocket.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}for(const x of(Array.isArray(m)?m:[m]))if(x.type==='funding_rate'&&x.sy&&Number.isFinite(Number(x.fr)))deltaRows.set(x.sy,{exchange:'Delta',symbol:x.sy,rate:Number(x.fr),next:x.nfr?Number(x.nfr)/1000:null,interval:'Exchange-defined'});render()};
+  deltaSocket.onerror=()=>{$('status').textContent='Delta feed connection issue; other exchanges may still load'};
+  deltaSocket.onclose=()=>{$('status').textContent='Delta feed disconnected; reconnecting on next refresh'};
+ }catch(e){$('status').textContent='Delta feed unavailable'}
 }
 async function load(){
- if(busy)return;busy=true;$('refresh').disabled=true;$('status').textContent='Fetching exchange data…';connectDelta();
- const results=await Promise.allSettled([getBinance(),getBybit()]);
- let data=[],errors=[];
- results.forEach((v,i)=>{if(v.status==='fulfilled')data.push(...v.value);else errors.push((i===0?'Binance':'Bybit')+': '+v.reason.message)});
- baseRows=data;render(baseRows);
- $('status').textContent=errors.length?'Partial data — '+errors.join(' | '):(data.length?'Live data loaded; Delta connects separately':'No live data');
- $('status').style.color=errors.length?'#fbbf24':'#4ade80';
+ if(busy)return;busy=true;$('refresh').disabled=true;connectDelta();
+ const res=await Promise.allSettled([getBinance(),getBybit()]);let errors=[];
+ baseRows=[];res.forEach((r,i)=>{if(r.status==='fulfilled')baseRows.push(...r.value);else errors.push((i?'Bybit':'Binance')+' unavailable')});
+ render();$('last').textContent=new Date().toLocaleTimeString();
+ $('status').textContent=errors.length?'Partial feed: '+errors.join(' · '):'Market data refreshed · Delta feed updates separately';
  busy=false;$('refresh').disabled=false;
 }
 function schedule(){if(timer)clearInterval(timer);timer=setInterval(load,Number($('interval').value)*1000)}
+['search','exchange','sort'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',render));
 $('refresh').addEventListener('click',load);$('interval').addEventListener('change',schedule);
 schedule();connectDelta();load();
 </script></body></html>
