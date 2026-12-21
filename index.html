@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>India Funding Scanner</title>
+<style>
+body{margin:0;background:#08111f;color:white;font-family:Arial;padding:18px}
+h1{color:#38bdf8;text-align:center}
+p{text-align:center;color:#aab8cc}
+.card{background:#142238;padding:16px;border-radius:12px;margin:12px 0}
+table{width:100%;border-collapse:collapse}
+th,td{padding:12px 5px;border-bottom:1px solid #304158;text-align:left}
+th{color:#38bdf8}
+.status{color:#fbbf24}
+</style>
+</head>
+<body>
+<h1>🇮🇳 India Funding Scanner</h1>
+<p>Live Crypto Funding Rate Dashboard</p>
+<div class="card">
+<div class="status" id="status">Connecting to API...</div>
+<table>
+<thead><tr><th>Exchange</th><th>Status</th></tr></thead>
+<tbody id="exchanges"></tbody>
+</table>
+</div>
+<script>
+const names=["Binance","Bybit","CoinDCX","Mudrex","Delta Exchange","KuCoin"];
+document.getElementById("exchanges").innerHTML=names.map(n=>
+`<tr><td>${n}</td><td>API not connected</td></tr>`
+).join("");
+document.getElementById("status").textContent="Website ready — API integration pending";
+</script>
+</body>
+</html>
