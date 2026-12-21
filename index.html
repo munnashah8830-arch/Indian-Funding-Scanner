@@ -20,7 +20,7 @@ input{min-width:210px}button{cursor:pointer}button.primary{background:#2563eb;bo
 button.chip{padding:8px 11px;font-size:12px}.chip.active{border-color:#60a5fa;background:#172b49;color:#bfdbfe}
 .meta{color:var(--muted);font-size:12px}.state{padding:11px 15px;color:#fbbf24;border-bottom:1px solid var(--line);font-size:12px}
 .tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:900px}
-th{font-size:11px;text-transform:uppercase;letter-spacing:.55px;color:#9aa9bd;background:#0e1624;text-align:right;padding:13px 15px;white-space:nowrap}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.55px;color:#9aa9bd;background:#0e1624;text-align:right;padding:9px 10px;white-space:nowrap}.headsort{border:0;background:transparent;color:#9aa9bd;padding:4px;font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:.5px}.headsort:hover{color:#60a5fa}.headsort.active{color:#60a5fa}
 th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
 td{text-align:right;padding:13px 15px;border-top:1px solid #202b3c;white-space:nowrap;font-variant-numeric:tabular-nums}
 tbody tr:hover{background:#151f30}.coin{font-weight:700}.exchange{color:#c5d2e3}.symbol{color:#8fa2bb;font-size:11px;margin-left:5px}
@@ -52,7 +52,7 @@ tbody tr:hover{background:#151f30}.coin{font-weight:700}.exchange{color:#c5d2e3}
  </div>
  <div class="state" id="status">Connecting to exchange market data…</div>
  <div class="tablewrap"><table>
- <thead><tr><th>Coin / market</th><th>Binance</th><th>Bybit</th><th>Delta</th><th>CoinDCX</th><th>Mudrex</th><th>Best spread</th></tr></thead>
+ <thead><tr><th>Coin / market</th><th><button class="headsort" data-sort-exchange="Binance">Binance ↕</button></th><th><button class="headsort" data-sort-exchange="Bybit">Bybit ↕</button></th><th><button class="headsort" data-sort-exchange="Delta">Delta ↕</button></th><th><button class="headsort" data-sort-exchange="CoinDCX">CoinDCX ↕</button></th><th><button class="headsort" data-sort-exchange="Mudrex">Mudrex ↕</button></th><th>Best spread</th></tr></thead>
  <tbody id="rows"><tr><td colspan="5" class="empty">Loading funding rates…</td></tr></tbody>
  </table></div>
 </section>
@@ -60,7 +60,7 @@ tbody tr:hover{background:#151f30}.coin{font-weight:700}.exchange{color:#c5d2e3}
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let timer=null,busy=false,deltaSocket=null,deltaRows=new Map(),baseRows=[];
+let timer=null,busy=false,deltaSocket=null,deltaRows=new Map(),baseRows=[],clickedExchange=null;
 const fmt=n=>(n*100).toFixed(5)+'%';
 function intervalText(x){return x.interval||'—'}
 function render(){
@@ -78,9 +78,18 @@ function render(){
   const vals=Object.values(g.rates).map(x=>x.rate);
   return vals.length>1?Math.max(...vals)-Math.min(...vals):null;
  };
- data.sort(sort==='az'?(a,b)=>a.coin.localeCompare(b.coin):
-  sort==='asc'?(a,b)=>(spread(a)??Infinity)-(spread(b)??Infinity):
-  (a,b)=>(spread(b)??-Infinity)-(spread(a)??-Infinity));
+ if(clickedExchange){
+  data.sort((a,b)=>{
+   const ar=a.rates[clickedExchange]?.rate, br=b.rates[clickedExchange]?.rate;
+   if(ar===undefined&&br===undefined)return a.coin.localeCompare(b.coin);
+   if(ar===undefined)return 1;if(br===undefined)return -1;
+   return br-ar;
+  });
+ }else{
+  data.sort(sort==='az'?(a,b)=>a.coin.localeCompare(b.coin):
+   sort==='asc'?(a,b)=>(spread(a)??Infinity)-(spread(b)??Infinity):
+   (a,b)=>(spread(b)??-Infinity)-(spread(a)??-Infinity));
+ }
  $('count').textContent=data.length;
  const vals=all.map(x=>x.rate);
  $('high').textContent=vals.length?fmt(Math.max(...vals)):'—';
@@ -126,7 +135,8 @@ async function load(){
  busy=false;$('refresh').disabled=false;
 }
 function schedule(){if(timer)clearInterval(timer);timer=setInterval(load,Number($('interval').value)*1000)}
-['search','exchange','sort'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',render));
+['search','exchange','sort'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',()=>{clickedExchange=null;document.querySelectorAll('.headsort').forEach(b=>b.classList.remove('active'));render()}));
+document.querySelectorAll('.headsort').forEach(b=>b.addEventListener('click',()=>{clickedExchange=b.dataset.sortExchange;document.querySelectorAll('.headsort').forEach(x=>x.classList.toggle('active',x===b));$('exchange').value='all';render()}));
 $('refresh').addEventListener('click',load);$('interval').addEventListener('change',schedule);
 schedule();connectDelta();load();
 </script></body></html>
