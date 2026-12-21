@@ -52,7 +52,7 @@ tbody tr:hover{background:#151f30}.coin{font-weight:700}.exchange{color:#c5d2e3}
  </div>
  <div class="state" id="status">Connecting to exchange market data…</div>
  <div class="tablewrap"><table>
- <thead><tr><th>Coin / market</th><th><button class="headsort" data-sort-exchange="Binance">Binance ↕</button></th><th><button class="headsort" data-sort-exchange="Bybit">Bybit ↕</button></th><th><button class="headsort" data-sort-exchange="Delta">Delta ↕</button></th><th><button class="headsort" data-sort-exchange="CoinDCX">CoinDCX ↕</button></th><th><button class="headsort" data-sort-exchange="Mudrex">Mudrex ↕</button></th><th>Best spread</th></tr></thead>
+ <thead><tr><th>Coin / market</th><th><button class="headsort" data-sort-exchange="Binance">Binance ↕</button></th><th><button class="headsort" data-sort-exchange="Bybit">Bybit ↕</button></th><th><button class="headsort" data-sort-exchange="Delta">Delta ↕</button></th><th><button class="headsort" data-sort-exchange="CoinDCX">CoinDCX ↕</button></th><th><button class="headsort" data-sort-exchange="Mudrex">Mudrex ↕</button></th><th><button class="headsort" data-sort-exchange="__spread__">Spread ↕</button></th></tr></thead>
  <tbody id="rows"><tr><td colspan="5" class="empty">Loading funding rates…</td></tr></tbody>
  </table></div>
 </section>
@@ -68,7 +68,7 @@ function render(){
  const q=$('search').value.trim().toUpperCase(), ex=$('exchange').value, sort=$('sort').value;
  const groups=new Map();
  for(const x of all){
-  const coin=x.symbol.replace(/USDT$/,'');
+  const coin=x.symbol.replace(/(USDT|USDC|USD)$/,'');
   if(!groups.has(coin))groups.set(coin,{coin,rates:{}});
   groups.get(coin).rates[x.exchange]=x;
  }
@@ -80,10 +80,11 @@ function render(){
  };
  if(clickedExchange){
   data.sort((a,b)=>{
+   if(clickedExchange==='__spread__')return (spread(b)??-Infinity)-(spread(a)??-Infinity);
    const ar=a.rates[clickedExchange]?.rate, br=b.rates[clickedExchange]?.rate;
    if(ar===undefined&&br===undefined)return a.coin.localeCompare(b.coin);
    if(ar===undefined)return 1;if(br===undefined)return -1;
-   return br-ar;
+   return Math.abs(br)-Math.abs(ar);
   });
  }else{
   data.sort(sort==='az'?(a,b)=>a.coin.localeCompare(b.coin):
@@ -116,6 +117,23 @@ async function getBybit(){
  const j=await r.json();if(j.retCode!==0)throw Error(j.retMsg||'API error');
  return(j.result?.list||[]).filter(x=>x.symbol.endsWith('USDT')&&x.fundingRate!==undefined).map(x=>({exchange:'Bybit',symbol:x.symbol,rate:Number(x.fundingRate),next:x.nextFundingTime,interval:'Exchange-defined'}));
 }
+async function getDeltaRest(){
+ const urls=['https://api.india.delta.exchange/v2/tickers','https://cdn.india.deltaex.org/v2/tickers'];
+ let lastError;
+ for(const url of urls){
+  try{
+   const r=await fetch(url);if(!r.ok)throw Error('HTTP '+r.status);
+   const j=await r.json();
+   const list=Array.isArray(j)?j:(j.result||j.data||[]);
+   const rows=list.filter(x=>(x.contract_type==='perpetual_futures'||/perpetual/i.test(x.description||''))&&x.symbol&&x.funding_rate!==undefined)
+    .map(x=>({exchange:'Delta',symbol:x.symbol,rate:Number(x.funding_rate),next:x.next_funding_realization||x.next_funding_at||null,interval:x.funding_interval||'Exchange-defined'}))
+    .filter(x=>Number.isFinite(x.rate));
+   if(rows.length)return rows;
+   throw Error('No perpetual funding fields in response');
+  }catch(e){lastError=e}
+ }
+ throw lastError||Error('Delta REST unavailable');
+}
 function connectDelta(){
  try{
   if(deltaSocket&&(deltaSocket.readyState===1||deltaSocket.readyState===0))return;
@@ -128,8 +146,8 @@ function connectDelta(){
 }
 async function load(){
  if(busy)return;busy=true;$('refresh').disabled=true;connectDelta();
- const res=await Promise.allSettled([getBinance(),getBybit()]);let errors=[];
- baseRows=[];res.forEach((r,i)=>{if(r.status==='fulfilled')baseRows.push(...r.value);else errors.push((i?'Bybit':'Binance')+' unavailable')});
+ const res=await Promise.allSettled([getBinance(),getBybit(),getDeltaRest()]);let errors=[];
+ baseRows=[];res.forEach((r,i)=>{if(r.status==='fulfilled'){if(i===2){deltaRows.clear();r.value.forEach(x=>deltaRows.set(x.symbol,x))}else baseRows.push(...r.value)}else errors.push(['Binance','Bybit','Delta'][i]+' unavailable')});
  render();$('last').textContent=new Date().toLocaleTimeString();
  $('status').textContent=errors.length?'Partial feed: '+errors.join(' · '):'Market data refreshed · Delta feed updates separately';
  busy=false;$('refresh').disabled=false;
