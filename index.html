@@ -5,32 +5,90 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>India Funding Scanner</title>
 <style>
-body{margin:0;background:#08111f;color:white;font-family:Arial;padding:18px}
-h1{color:#38bdf8;text-align:center}
-p{text-align:center;color:#aab8cc}
-.card{background:#142238;padding:16px;border-radius:12px;margin:12px 0}
-table{width:100%;border-collapse:collapse}
-th,td{padding:12px 5px;border-bottom:1px solid #304158;text-align:left}
-th{color:#38bdf8}
-.status{color:#fbbf24}
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:#08111f;color:#e8f0ff;font-family:Arial,sans-serif;padding:20px}
+main{max-width:1100px;margin:auto}h1{text-align:center;color:#38bdf8;margin-bottom:6px}
+.sub{text-align:center;color:#aab8cc;margin-top:0}.panel{background:#142238;padding:16px;border-radius:14px;margin:14px 0}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+button,select{background:#0b1729;color:#e8f0ff;border:1px solid #36506f;padding:10px 13px;border-radius:8px}
+button{cursor:pointer;background:#075985;border:0}button:disabled{opacity:.6}
+.status{color:#fbbf24;margin:10px 0}.muted{color:#9fb0c8;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:#0b1729;padding:12px;border-radius:10px}.stat b{display:block;font-size:20px;margin-top:6px}
+.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:620px}
+th,td{padding:12px 9px;border-bottom:1px solid #304158;text-align:left;font-size:14px}
+th{color:#38bdf8}.positive{color:#fb7185}.negative{color:#4ade80}
+.badge{padding:4px 7px;border-radius:6px;background:#243b56;font-size:12px}
+footer{color:#8fa2bb;font-size:12px;line-height:1.5;margin:16px 2px}
 </style>
 </head>
-<body>
+<body><main>
 <h1>🇮🇳 India Funding Scanner</h1>
-<p>Live Crypto Funding Rate Dashboard</p>
-<div class="card">
-<div class="status" id="status">Connecting to API...</div>
-<table>
-<thead><tr><th>Exchange</th><th>Status</th></tr></thead>
-<tbody id="exchanges"></tbody>
-</table>
-</div>
+<p class="sub">Live perpetual futures funding-rate dashboard</p>
+<section class="panel">
+ <div class="toolbar">
+  <div><strong>Market data</strong><div class="muted">Public endpoints · no API key required</div></div>
+  <div><label class="muted" for="interval">Refresh </label>
+   <select id="interval"><option value="15">15 sec</option><option value="30" selected>30 sec</option><option value="60">60 sec</option></select>
+   <button id="refresh">Refresh now</button>
+  </div>
+ </div>
+ <div id="status" class="status" role="status">Loading live rates…</div>
+ <div class="stats">
+  <div class="stat"><span class="muted">Markets loaded</span><b id="count">—</b></div>
+  <div class="stat"><span class="muted">Highest funding</span><b id="high">—</b></div>
+  <div class="stat"><span class="muted">Lowest funding</span><b id="low">—</b></div>
+ </div>
+</section>
+<section class="panel">
+ <div class="toolbar"><strong>Funding rates</strong><span class="muted" id="updated">Not updated yet</span></div>
+ <div class="tablewrap"><table>
+ <thead><tr><th>Exchange</th><th>Symbol</th><th>Funding rate</th><th>Next funding (UTC)</th></tr></thead>
+ <tbody id="rows"><tr><td colspan="4">Fetching data…</td></tr></tbody>
+ </table></div>
+</section>
+<footer>
+Rates are informational, not trading advice. Funding intervals can differ by symbol/exchange. Positive rates generally mean longs pay shorts; negative rates generally mean shorts pay longs. This page uses public market-data endpoints only. CoinDCX is not shown because its public API documentation does not document a perpetual-futures funding-rate endpoint; do not enter exchange API secrets into this page.
+</footer>
+</main>
 <script>
-const names=["Binance","Bybit","CoinDCX","Mudrex","Delta Exchange","KuCoin"];
-document.getElementById("exchanges").innerHTML=names.map(n=>
-`<tr><td>${n}</td><td>API not connected</td></tr>`
-).join("");
-document.getElementById("status").textContent="Website ready — API integration pending";
-</script>
-</body>
-</html>
+const $=id=>document.getElementById(id);
+let timer=null, busy=false;
+const fmtRate=n=>(n*100).toFixed(5)+'%';
+function row(exchange,symbol,rate,next){
+ const cls=rate>0?'positive':rate<0?'negative':'';
+ return `<tr><td>${exchange}</td><td>${symbol}</td><td class="${cls}">${fmtRate(rate)}</td><td>${next?new Date(Number(next)).toLocaleString():'—'}</td></tr>`;
+}
+async function getBinance(){
+ const r=await fetch('https://fapi.binance.com/fapi/v1/premiumIndex');
+ if(!r.ok) throw new Error('Binance HTTP '+r.status);
+ const a=await r.json();
+ return a.filter(x=>x.symbol.endsWith('USDT')).map(x=>({exchange:'Binance',symbol:x.symbol,rate:Number(x.lastFundingRate),next:x.nextFundingTime}));
+}
+async function getBybit(){
+ const r=await fetch('https://api.bybit.com/v5/market/tickers?category=linear');
+ if(!r.ok) throw new Error('Bybit HTTP '+r.status);
+ const j=await r.json();
+ if(j.retCode!==0) throw new Error(j.retMsg||'Bybit API error');
+ return (j.result?.list||[]).filter(x=>x.symbol.endsWith('USDT')&&x.fundingRate!==undefined)
+  .map(x=>({exchange:'Bybit',symbol:x.symbol,rate:Number(x.fundingRate),next:x.nextFundingTime}));
+}
+async function load(){
+ if(busy)return;busy=true;$('refresh').disabled=true;$('status').textContent='Fetching exchange data…';
+ const results=await Promise.allSettled([getBinance(),getBybit()]);
+ let data=[],errors=[];
+ results.forEach((v,i)=>{if(v.status==='fulfilled')data.push(...v.value);else errors.push((i===0?'Binance':'Bybit')+': '+v.reason.message)});
+ data.sort((a,b)=>b.rate-a.rate);
+ $('rows').innerHTML=data.length?data.map(x=>row(x.exchange,x.symbol,x.rate,x.next)).join():'<tr><td colspan="4">No data received. Check connection or try again.</td></tr>';
+ $('count').textContent=data.length;
+ $('high').textContent=data.length?fmtRate(data[0].rate):'—';
+ $('low').textContent=data.length?fmtRate(data[data.length-1].rate):'—';
+ $('updated').textContent='Updated: '+new Date().toLocaleTimeString();
+ $('status').textContent=errors.length?'Partial data — '+errors.join(' | '):(data.length?'Live data loaded from Binance and Bybit':'No live data');
+ $('status').style.color=errors.length?'#fbbf24':'#4ade80';
+ busy=false;$('refresh').disabled=false;
+}
+function schedule(){if(timer)clearInterval(timer);timer=setInterval(load,Number($('interval').value)*1000)}
+$('refresh').addEventListener('click',load);$('interval').addEventListener('change',schedule);
+schedule();load();
+</script></body></html>
