@@ -34,6 +34,11 @@ footer{color:#8fa2bb;font-size:12px;line-height:1.5;margin:16px 2px}
   </div>
  </div>
  <div id="status" class="status" role="status">Loading live rates…</div>
+ <div class="stats" style="margin-top:10px">
+  <div class="stat"><span class="muted">Delta Exchange</span><b id="deltaState">Connecting…</b></div>
+  <div class="stat"><span class="muted">CoinDCX</span><b id="coinState">Endpoint unavailable</b></div>
+  <div class="stat"><span class="muted">Mudrex</span><b id="mudrexState">Market rate not public</b></div>
+ </div>
  <div class="stats">
   <div class="stat"><span class="muted">Markets loaded</span><b id="count">—</b></div>
   <div class="stat"><span class="muted">Highest funding</span><b id="high">—</b></div>
@@ -48,12 +53,12 @@ footer{color:#8fa2bb;font-size:12px;line-height:1.5;margin:16px 2px}
  </table></div>
 </section>
 <footer>
-Rates are informational, not trading advice. Funding intervals can differ by symbol/exchange. Positive rates generally mean longs pay shorts; negative rates generally mean shorts pay longs. This page uses public market-data endpoints only. CoinDCX is not shown because its public API documentation does not document a perpetual-futures funding-rate endpoint; do not enter exchange API secrets into this page.
+Rates are informational, not trading advice. Funding intervals can differ by symbol/exchange. Positive rates generally mean longs pay shorts; negative rates generally mean shorts pay longs. Delta uses its official public funding-rate WebSocket feed. CoinDCX's public futures docs expose active instruments and funding frequency, but do not document a current funding-rate value. Mudrex documents public price/mark-price market data and authenticated funding-fee records, not a public market-wide live funding-rate feed. Never put API secrets in this browser page.
 </footer>
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let timer=null, busy=false;
+let timer=null, busy=false, deltaSocket=null, deltaRows=new Map(), baseRows=[];
 const fmtRate=n=>(n*100).toFixed(5)+'%';
 function row(exchange,symbol,rate,next){
  const cls=rate>0?'positive':rate<0?'negative':'';
@@ -73,22 +78,47 @@ async function getBybit(){
  return (j.result?.list||[]).filter(x=>x.symbol.endsWith('USDT')&&x.fundingRate!==undefined)
   .map(x=>({exchange:'Bybit',symbol:x.symbol,rate:Number(x.fundingRate),next:x.nextFundingTime}));
 }
-async function load(){
- if(busy)return;busy=true;$('refresh').disabled=true;$('status').textContent='Fetching exchange data…';
- const results=await Promise.allSettled([getBinance(),getBybit()]);
- let data=[],errors=[];
- results.forEach((v,i)=>{if(v.status==='fulfilled')data.push(...v.value);else errors.push((i===0?'Binance':'Bybit')+': '+v.reason.message)});
- data.sort((a,b)=>b.rate-a.rate);
+function connectDelta(){
+ try{
+  if(deltaSocket && (deltaSocket.readyState===WebSocket.OPEN || deltaSocket.readyState===WebSocket.CONNECTING)) return;
+  deltaSocket=new WebSocket('wss://public-socket.india.delta.exchange');
+  deltaSocket.onopen=()=>{
+   $('deltaState').textContent='Connected';$('deltaState').style.color='#4ade80';
+   deltaSocket.send(JSON.stringify({type:'subscribe',payload:{channels:[{name:'funding_rate',symbols:['all']}]}}));
+  };
+  deltaSocket.onmessage=(event)=>{
+   let msg;try{msg=JSON.parse(event.data)}catch{return}
+   const items=Array.isArray(msg)?msg:[msg];
+   for(const x of items){
+    if(x.type==='funding_rate' && x.sy && Number.isFinite(Number(x.fr))){
+     deltaRows.set(x.sy,{exchange:'Delta',symbol:x.sy,rate:Number(x.fr),next:x.nfr?Number(x.nfr)/1000:null});
+    }
+   }
+   render(baseRows);
+  };
+  deltaSocket.onerror=()=>{$('deltaState').textContent='Connection error';$('deltaState').style.color='#fbbf24'};
+  deltaSocket.onclose=()=>{$('deltaState').textContent='Disconnected';$('deltaState').style.color='#fbbf24'};
+ }catch(e){$('deltaState').textContent='Unavailable'}
+}
+function render(baseData=[]){
+ const data=[...baseData,...deltaRows.values()];data.sort((a,b)=>b.rate-a.rate);
  $('rows').innerHTML=data.length?data.map(x=>row(x.exchange,x.symbol,x.rate,x.next)).join():'<tr><td colspan="4">No data received. Check connection or try again.</td></tr>';
  $('count').textContent=data.length;
  $('high').textContent=data.length?fmtRate(data[0].rate):'—';
  $('low').textContent=data.length?fmtRate(data[data.length-1].rate):'—';
  $('updated').textContent='Updated: '+new Date().toLocaleTimeString();
- $('status').textContent=errors.length?'Partial data — '+errors.join(' | '):(data.length?'Live data loaded from Binance and Bybit':'No live data');
+}
+async function load(){
+ if(busy)return;busy=true;$('refresh').disabled=true;$('status').textContent='Fetching exchange data…';connectDelta();
+ const results=await Promise.allSettled([getBinance(),getBybit()]);
+ let data=[],errors=[];
+ results.forEach((v,i)=>{if(v.status==='fulfilled')data.push(...v.value);else errors.push((i===0?'Binance':'Bybit')+': '+v.reason.message)});
+ baseRows=data;render(baseRows);
+ $('status').textContent=errors.length?'Partial data — '+errors.join(' | '):(data.length?'Live data loaded; Delta connects separately':'No live data');
  $('status').style.color=errors.length?'#fbbf24':'#4ade80';
  busy=false;$('refresh').disabled=false;
 }
 function schedule(){if(timer)clearInterval(timer);timer=setInterval(load,Number($('interval').value)*1000)}
 $('refresh').addEventListener('click',load);$('interval').addEventListener('change',schedule);
-schedule();load();
+schedule();connectDelta();load();
 </script></body></html>
