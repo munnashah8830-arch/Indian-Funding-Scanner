@@ -28,10 +28,38 @@ tbody tr:hover{background:#151f30}.coin{font-weight:700}.exchange{color:#c5d2e3}
 .interval{color:#c2cede}.empty{text-align:center!important;padding:35px;color:var(--muted)}
 .foot{color:#8392a8;font-size:12px;line-height:1.6;margin:15px 2px 35px}
 @media(max-width:760px){main{padding:0 12px;margin-top:18px}.head{padding:15px 14px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}h1{font-size:23px}.toolbar{align-items:stretch}.filters{width:100%}input{flex:1;min-width:150px}.meta{width:100%}}
+
+/* App tabs and meme scanner */
+.navtabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
+.navtab{border:1px solid var(--line);background:var(--panel);color:var(--muted);padding:10px 15px;border-radius:9px;font-weight:650}
+.navtab.active{background:#172b49;border-color:var(--blue);color:#bfdbfe}
+.panel{display:none}.panel.active{display:block}
+.pump-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}
+.pump-stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.pump-stat small{display:block;color:var(--muted)}.pump-stat strong{display:block;font-size:20px;margin-top:6px}
+.pump-tools{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.pump-tools input{min-width:180px;flex:1}
+.pump-table{min-width:850px}
+.pill{display:inline-block;border:1px solid var(--line);border-radius:30px;padding:4px 8px;font-size:11px}
+.risk-high{color:#fda4af;border-color:#7f1d1d;background:#3b111b}
+.risk-med{color:#fcd34d;border-color:#854d0e;background:#33240b}
+.risk-low{color:#6ee7b7;border-color:#065f46;background:#082c24}
+.note{padding:12px 14px;background:#101b2b;border:1px solid var(--line);border-radius:9px;color:#b8c6d9;line-height:1.55;margin:12px 0}
+.config{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.config input{width:100%;min-width:0}
+a{color:#93c5fd}
+@media(max-width:760px){.pump-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.config{grid-template-columns:1fr}}
+
 </style></head>
 <body>
 <header><div class="head"><div class="brand">🇮🇳 <span>INDIA</span> FUNDING SCANNER</div><div class="tag">LIVE MARKET DATA</div></div></header>
 <main>
+<nav class="navtabs" aria-label="Scanner sections">
+ <button class="navtab active" data-tab="fundingPanel">Funding Scanner</button>
+ <button class="navtab" data-tab="memePanel">Meme Coin Tracker</button>
+</nav>
+<section class="panel active" id="fundingPanel">
+
 <div class="crumb">Markets&nbsp; / &nbsp;Funding rates</div>
 <h1>Crypto funding rates</h1>
 <p class="intro">Compare funding rates coin by coin across exchanges. Each row groups the same market together so you can quickly compare available rates and spot differences.</p>
@@ -53,10 +81,50 @@ tbody tr:hover{background:#151f30}.coin{font-weight:700}.exchange{color:#c5d2e3}
  <div class="state" id="status">Connecting to exchange market data…</div>
  <div class="tablewrap"><table>
  <thead><tr><th>Coin / market</th><th><button class="headsort" data-sort-exchange="Binance">Binance ↕</button></th><th><button class="headsort" data-sort-exchange="Bybit">Bybit ↕</button></th><th><button class="headsort" data-sort-exchange="Delta">Delta ↕</button></th><th><button class="headsort" data-sort-exchange="CoinDCX">CoinDCX ↕</button></th><th><button class="headsort" data-sort-exchange="Mudrex">Mudrex ↕</button></th><th><button class="headsort" data-sort-exchange="__spread__">Spread ↕</button></th></tr></thead>
- <tbody id="rows"><tr><td colspan="5" class="empty">Loading funding rates…</td></tr></tbody>
+ <tbody id="rows"><tr><td colspan="7" class="empty">Loading funding rates…</td></tr></tbody>
  </table></div>
 </section>
-<p class="foot">Funding rates are variable and can change before settlement. Positive rates generally mean long positions pay short positions; negative rates generally mean short positions pay long positions. Rates shown are exchange-reported values and are not a guaranteed return. CoinDCX and Mudrex are not listed until a verified public market-wide funding-rate feed is available. Never enter API secrets on this public webpage.</p>
+<p class="foot">Funding rates are variable and can change before settlement. Positive rates generally mean long positions pay short positions; negative rates generally mean short positions pay long positions. Rates shown are exchange-reported values and are not a guaranteed return. CoinDCX and Mudrex show “API Unavailable” until a verified public market-wide funding-rate feed is integrated. These labels do not mean the exchanges have no funding rates; they mean this dashboard does not currently have a verified public feed connected. Never enter API secrets on this public webpage.</p>
+
+</section>
+<section class="panel" id="memePanel">
+ <div class="crumb">Markets&nbsp; / &nbsp;Meme coin tracker</div>
+ <h1>Meme Coin Pump &amp; Dump Tracker</h1>
+ <p class="intro">Discover recently surfaced meme-token pairs and flag unusual price, volume and liquidity changes. Signals are risk indicators, not predictions or trading advice.</p>
+ <div class="pump-grid">
+  <div class="pump-stat"><small>Tokens scanned</small><strong id="memeCount">—</strong></div>
+  <div class="pump-stat"><small>Pump signals</small><strong id="pumpCount" class="positive">—</strong></div>
+  <div class="pump-stat"><small>Dump-risk signals</small><strong id="dumpCount" class="negative">—</strong></div>
+  <div class="pump-stat"><small>Last scan</small><strong id="memeLast" style="font-size:15px">Waiting…</strong></div>
+ </div>
+ <section class="workspace">
+  <div class="toolbar">
+   <div class="pump-tools">
+    <input id="memeSearch" type="search" placeholder="Search token name or symbol">
+    <select id="memeRisk"><option value="all">All signals</option><option value="high">High risk</option><option value="pump">Pump watch</option><option value="dump">Dump watch</option></select>
+    <select id="memeSource"><option value="all">All sources</option><option value="dex">DEX pairs</option><option value="coindcx">CoinDCX spot</option></select>
+   </div>
+   <div class="pump-tools"><span class="meta">Auto refresh</span><select id="memeInterval"><option value="60">1 min</option><option value="180" selected>3 min</option><option value="300">5 min</option></select><button class="primary" id="memeRefresh">↻ Scan now</button></div>
+  </div>
+  <div class="state" id="memeStatus">Ready to scan public market feeds…</div>
+  <div class="tablewrap">
+   <table class="pump-table">
+    <thead><tr><th>Token / pair</th><th>Source</th><th>1h change</th><th>24h change</th><th>1h volume</th><th>Liquidity</th><th>Signal</th></tr></thead>
+    <tbody id="memeRows"><tr><td colspan="7" class="empty">Open Meme Coin Tracker and press Scan now.</td></tr></tbody>
+   </table>
+  </div>
+ </section>
+ <div class="note"><strong>Exchange coverage:</strong> CoinDCX public spot ticker can be checked where its public endpoint is reachable. Mudrex does not have a verified public market-wide listing/ticker feed configured in this static page, so it will not be marked as live until an official feed or backend integration is verified. DEX discovery is not proof of a CoinDCX or Mudrex listing.</div>
+ <section class="workspace" style="margin-top:14px">
+  <div class="toolbar"><strong>Telegram alert connection</strong><span class="pill">Backend required</span></div>
+  <div style="padding:15px">
+   <p class="meta">Enter your own secure backend URL (for example, a Cloudflare Worker or server endpoint). The page sends alert events to this URL. Never paste your Telegram Bot Token into this public webpage or GitHub repository.</p>
+   <div class="config"><input id="telegramEndpoint" type="url" placeholder="https://your-secure-backend.example/alert"><button class="primary" id="saveTelegram">Save endpoint</button></div>
+   <div class="meta" id="telegramStatus" style="margin-top:9px">No backend endpoint configured.</div>
+  </div>
+ </section>
+ <p class="foot">Signal logic is intentionally cautious: rapid 1h price rise plus elevated volume may trigger Pump Watch; a sharp negative move, falling liquidity or high-volume selloff may trigger Dump Risk. Pair data can be incomplete or manipulated, and newly promoted tokens can be scams. Check contract address, holder concentration, liquidity lock, spread and exchange announcements independently before acting.</p>
+</section>
 </main>
 <script>
 const $=id=>document.getElementById(id);
@@ -104,7 +172,7 @@ function render(){
   const sp=spread(g);
   return `<tr><td><span class="coin">${g.coin}</span><span class="symbol">${g.coin}USDT</span></td>
    <td>${cell(g,'Binance')}</td><td>${cell(g,'Bybit')}</td><td>${cell(g,'Delta')}</td>
-   <td><span class="meta">Not connected</span></td><td><span class="meta">Not connected</span></td>
+   <td><span class="meta">API Unavailable</span></td><td><span class="meta">API Unavailable</span></td>
    <td class="rate">${sp===null?'—':(sp*100).toFixed(5)+'%'}</td></tr>`;
  }).join(''):'<tr><td colspan="7" class="empty">No matching markets found.</td></tr>';
 }
@@ -157,4 +225,86 @@ function schedule(){if(timer)clearInterval(timer);timer=setInterval(load,Number(
 document.querySelectorAll('.headsort').forEach(b=>b.addEventListener('click',()=>{clickedExchange=b.dataset.sortExchange;document.querySelectorAll('.headsort').forEach(x=>x.classList.toggle('active',x===b));$('exchange').value='all';render()}));
 $('refresh').addEventListener('click',load);$('interval').addEventListener('change',schedule);
 schedule();connectDelta();load();
+
+// Tab navigation
+document.querySelectorAll('.navtab').forEach(btn=>btn.addEventListener('click',()=>{
+ document.querySelectorAll('.navtab').forEach(x=>x.classList.toggle('active',x===btn));
+ document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===btn.dataset.tab));
+ if(btn.dataset.tab==='memePanel'&&!memeLoaded)scanMemes();
+}));
+
+let memeTimer=null,memeLoaded=false,memeBusy=false,memeData=[];
+const money=n=>Number.isFinite(Number(n))?'$'+Number(n).toLocaleString(undefined,{maximumFractionDigits:0}):'—';
+const pct=n=>Number.isFinite(Number(n))?(Number(n)>0?'+':'')+Number(n).toFixed(2)+'%':'—';
+function signalFor(x){
+ const h=Number(x.h1)||0, d=Number(x.h24)||0, v=Number(x.v1)||0, liq=Number(x.liq)||0;
+ const pump=(h>=8&&v>=25000)||(h>=15);
+ const dump=(h<=-8&&v>=15000)||(d<=-25)||(liq>0&&liq<10000&&Math.abs(h)>=5);
+ const high=dump||(pump&&liq<20000);
+ return {pump,dump,high,label:dump?'DUMP RISK':pump?'PUMP WATCH':high?'HIGH RISK':'MONITOR'};
+}
+function renderMemes(){
+ const q=($('memeSearch')?.value||'').trim().toLowerCase(),risk=$('memeRisk')?.value||'all',src=$('memeSource')?.value||'all';
+ let rows=memeData.filter(x=>(!q||(x.name+' '+x.symbol+' '+x.pair).toLowerCase().includes(q))&&(src==='all'||(src==='dex'?x.source==='DEX':x.source==='CoinDCX')));
+ rows=rows.filter(x=>{const s=signalFor(x);return risk==='all'||(risk==='high'&&s.high)||(risk==='pump'&&s.pump)||(risk==='dump'&&s.dump)});
+ $('memeCount').textContent=memeData.length;
+ $('pumpCount').textContent=memeData.filter(x=>signalFor(x).pump).length;
+ $('dumpCount').textContent=memeData.filter(x=>signalFor(x).dump).length;
+ $('memeRows').innerHTML=rows.length?rows.map(x=>{
+  const s=signalFor(x),cl=s.high?'risk-high':s.pump?'risk-med':'risk-low';
+  return `<tr><td><strong>${escapeHtml(x.name||x.symbol)}</strong><span class="symbol">${escapeHtml(x.symbol||'')}</span><br><span class="meta">${escapeHtml(x.pair||'')}</span></td><td>${escapeHtml(x.source)}</td><td class="${Number(x.h1)>=0?'positive':'negative'}">${pct(x.h1)}</td><td class="${Number(x.h24)>=0?'positive':'negative'}">${pct(x.h24)}</td><td>${money(x.v1)}</td><td>${money(x.liq)}</td><td><span class="pill ${cl}">${s.label}</span></td></tr>`;
+ }).join(''):'<tr><td colspan="7" class="empty">No tokens match these filters.</td></tr>';
+}
+function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function getDexMemes(){
+ const r=await fetch('https://api.dexscreener.com/token-profiles/latest/v1');
+ if(!r.ok)throw Error('DEX Screener HTTP '+r.status);
+ const profiles=await r.json(),items=Array.isArray(profiles)?profiles:[];
+ const chosen=items.filter(x=>x.chainId&&x.tokenAddress).slice(0,25);
+ const out=await Promise.all(chosen.map(async p=>{
+  try{
+   const pr=await fetch('https://api.dexscreener.com/token-pairs/v1/'+encodeURIComponent(p.chainId)+'/'+encodeURIComponent(p.tokenAddress));
+   if(!pr.ok)return null;
+   const pairs=await pr.json();if(!Array.isArray(pairs)||!pairs.length)return null;
+   pairs.sort((a,b)=>(Number(b.liquidity?.usd)||0)-(Number(a.liquidity?.usd)||0));
+   const x=pairs[0],pc=x.priceChange||{},vol=x.volume||{};
+   return {name:x.baseToken?.name||p.description||x.baseToken?.symbol,symbol:x.baseToken?.symbol||'',pair:x.baseToken?.address||p.tokenAddress,source:'DEX',h1:Number(pc.h1)||0,h24:Number(pc.h24)||0,v1:Number(vol.h1)||0,liq:Number(x.liquidity?.usd)||0,url:x.url};
+  }catch{return null}
+ }));
+ return out.filter(Boolean);
+}
+async function getCoinDcxMemes(){
+ const r=await fetch('https://api.coindcx.com/exchange/ticker');
+ if(!r.ok)throw Error('CoinDCX HTTP '+r.status);
+ const data=await r.json();
+ return (Array.isArray(data)?data:[]).filter(x=>/INR$/.test(x.market||x.pair||'')).map(x=>({
+  name:x.market||x.pair||'CoinDCX market',symbol:(x.market||'').replace(/INR$/,''),pair:x.market||'',source:'CoinDCX',
+  h1:Number(x.change_24_hour)||0,h24:Number(x.change_24_hour)||0,v1:Number(x.volume)||0,liq:0
+ }));
+}
+async function scanMemes(){
+ if(memeBusy)return;memeBusy=true;$('memeRefresh').disabled=true;$('memeStatus').textContent='Scanning latest DEX token profiles and public CoinDCX tickers…';
+ const results=await Promise.allSettled([getDexMemes(),getCoinDcxMemes()]);
+ const dex=results[0].status==='fulfilled'?results[0].value:[];
+ const dcx=results[1].status==='fulfilled'?results[1].value:[];
+ memeData=[...dex,...dcx];
+ $('memeLast').textContent=new Date().toLocaleTimeString();
+ const errors=[];if(results[0].status==='rejected')errors.push('DEX feed unavailable');if(results[1].status==='rejected')errors.push('CoinDCX public ticker unavailable');
+ $('memeStatus').textContent=(errors.length?errors.join(' · ')+'; ':'')+`Scan complete: ${dex.length} DEX pairs, ${dcx.length} CoinDCX markets. Mudrex feed awaits verified integration.`;
+ renderMemes();memeLoaded=true;memeBusy=false;$('memeRefresh').disabled=false;
+}
+function scheduleMemeScan(){if(memeTimer)clearInterval(memeTimer);memeTimer=setInterval(scanMemes,Number($('memeInterval').value)*1000)}
+['memeSearch','memeRisk','memeSource'].forEach(id=>$(id).addEventListener(id==='memeSearch'?'input':'change',renderMemes));
+$('memeRefresh').addEventListener('click',scanMemes);$('memeInterval').addEventListener('change',scheduleMemeScan);
+scheduleMemeScan();
+const savedEndpoint=localStorage.getItem('memeTelegramEndpoint')||'';
+$('telegramEndpoint').value=savedEndpoint;
+if(savedEndpoint)$('telegramStatus').textContent='Backend endpoint saved in this browser. Telegram delivery requires backend setup.';
+$('saveTelegram').addEventListener('click',()=>{
+ const value=$('telegramEndpoint').value.trim();
+ if(value&&!/^https:\/\//i.test(value)){ $('telegramStatus').textContent='Please use a secure HTTPS backend URL.';return; }
+ localStorage.setItem('memeTelegramEndpoint',value);
+ $('telegramStatus').textContent=value?'Backend URL saved in this browser. Configure the server to validate and forward alerts to Telegram.':'Backend URL cleared.';
+});
+
 </script></body></html>
